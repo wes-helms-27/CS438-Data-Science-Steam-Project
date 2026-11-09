@@ -1,39 +1,56 @@
-# Steam model demo · speaker guide
+# Steam Store Games · Demo speaker notes
 
-Suggested runtime is **6 minutes plus questions**. The speaker assignments are a starting point for the group to adjust.
+**Timing:** About 6 minutes, followed by class feedback.
 
-| Time | Speaker | Dashboard action and talking points |
-|----|----|----|
-| 0:00–1:10 | De’Ante | Open **Overview**. “We asked whether a few easy-to-understand Steam features help predict price, reviews, or playtime.” Describe the May 2019 Steam Store and SteamSpy snapshot, one row per title, and the units. Click **Run all five models** and let the status update. |
-| 1:10–2:10 | De’Ante | Open **Price**, then expand **Show model-building code**. Point out the ownership filter, `lm(price ~ owners)`, and `predict()` on the held-out rows. A categorical predictor gives one fitted price per bracket. Point at the four vertical bands and explain that a positive residual means the actual price was higher. |
-| 2:10–3:35 | Wes | Open **Playtime & ratings**, then **Platforms**. Playtime is numeric, so show the fitted slope and the scatter around it. Platform support gives two group means, so show the boxplots of held-out errors. Explain that both review models use titles with at least 50 reviews. Describe the 80/20 split and the training-mean baseline. |
-| 3:35–4:55 | Dylan | Open **Release year**, then **Achievements**. Explain why each numeric predictor gives a straight line. Point out that the 2019 snapshot gives only part of that release year, and that the achievement model covers a restricted playtime and achievement range. |
-| 4:55–6:00 | Dylan, then all | Open **Compare & discuss**. Report the largest relative MSE reduction and how closely the baseline matches the price model. Invite classmates to suggest another predictor, pause for answers, and let the speaker responsible for the relevant model respond. |
+| Time       | Speaker  | Dashboard                              |
+|------------|----------|----------------------------------------|
+| 0:00–2:10  | Wes      | Overview and Model 1                   |
+| 2:10–3:35  | De’Ante  | Models 2 and 3                         |
+| 3:35–6:00  | Dylan    | Models 4 and 5, then Compare & discuss |
+| After 6:00 | Everyone | Class feedback                         |
 
-## What to say when showing results
+## Wes · Project overview and Model 1
 
-- **MSE** is the average of squared prediction errors on held-out titles. Squaring gives big misses more weight. **RMSE** takes the square root to put error back in GBP, percentage points, or minutes.
-- **Baseline** means guessing the average outcome in the training data for every test title. Compare model and baseline on the same rows. The filtered samples and outcome units vary, so interpret each model within its own sample.
-- All five models extend an exploratory figure from the group’s report. Figure 3 counted games by genre and remains a descriptive result. The demo follows the fitted models in the supplied R script.
+**Open Overview.** “We wanted to see whether a few basic Steam features could help us predict a game’s price, how positively it was reviewed, or how long people played it.”
 
-## Results to rehearse
+- The dataset has **27,075 titles** from a May 2019 Steam Store and SteamSpy snapshot. Each row is one title. Ownership is an estimated bracket, prices are in GBP, and playtime is in minutes.
+- We built five single-predictor linear regressions. We trained each on about 80% of its eligible titles and tested it on the other 20%. Our baseline is the training-set average, used as the prediction for every test title.
+- Click **Run all five models**. Once the completion message appears, open **Models → Price**.
 
-These are the held-out results from the bundled CSV and seed 438.
+**Model 1 · Can estimated ownership predict price?** Expand **Show model-building code**. Point to the four ownership brackets, then to `lm(price ~ owners)`. The model estimates one average price for each bracket. Point out that each vertical band shares a fitted price, and that dots above zero are games that cost more than predicted. The model’s test MSE was **47.01**, compared with **47.09** for the baseline. That’s a reduction of just **0.18%**.
 
-| Model                      | Test titles |  Test MSE | Baseline MSE | MSE reduction |
-|----------------------------|------------:|----------:|-------------:|--------------:|
-| Price from ownership       |       4,947 |     47.01 |        47.09 |         0.18% |
-| Ratings from playtime      |       1,014 |    282.22 |       285.16 |         1.03% |
-| Ratings from platforms     |       2,363 |    284.08 |       293.30 |         3.14% |
-| Ratings from release year  |       2,039 |    299.66 |       301.89 |         0.74% |
-| Playtime from achievements |       1,086 | 33,597.97 |    34,916.59 |         3.78% |
+**Handoff.** “De’Ante will show how we used the same approach to predict positive reviews.”
 
-“All five models beat their own baseline on these splits, but the improvements were small. Achievements gave the largest relative reduction, about 3.8%, and the model still had an RMSE of about 183 minutes. Ownership improved price prediction by less than 0.2%.”
+## De’Ante · Models 2 and 3
 
-## Feedback and rehearsal
+**Model 2 · Can median playtime predict positive-review percentage?** Open **Playtime & ratings**. We kept titles with at least 50 reviews and 1–1,000 minutes of recorded median playtime. Show the fitted line and point to how widely the dots spread around it. The model reduced test MSE by **1.03%**, so playtime alone improved predictions only slightly on this split.
 
-Ask “Which additional feature would you try, and why?” Follow up by restating the suggestion and naming how you would test it. For example, “You’d add genre because games in different genres may have different typical playtimes. We could compare an achievements-plus-genre model with the same held-out baseline and see if the error drops.”
+**Model 3 · Can platform support predict positive-review percentage?** Open **Platforms**. With at least 50 reviews per title, we compare Windows-only titles with titles available on multiple platforms. The model predicts one review percentage for each group. Point to the boxplots, which show held-out prediction errors around the zero line. The MSE reduction was **3.14%**. The outlier markers are hidden in the plot, and those errors are still counted in the metric.
 
-If someone asks whether the results apply to games launching today, explain that the data are a historical snapshot and the split holds out random titles. A chronological holdout would answer a different question about predictions for later releases.
+**Handoff.** “Dylan will cover release year and achievements, then compare all five results.”
 
-Before presenting, open the dashboard, verify all five plots, and practice each handoff aloud. Keep the Overview ready when screen sharing. If a live refit is slow, use the results that were computed at startup. If Shiny fails, show the bundled PNGs in `outputs/figures/` and use the results table below alongside the model scripts. After the demo, each member can record the feedback they heard and how they would act on it for their individual reflection.
+## Dylan · Models 4 and 5
+
+**Model 4 · Can release year predict positive-review percentage?** Open **Release year**. We used releases from 2014 onward with at least 50 reviews. The line estimates how positive-review percentage changes with each additional release year. The data only capture part of 2019. The model reduced test MSE by **0.74%**.
+
+**Model 5 · Can achievement count predict median playtime?** Open **Achievements**. We kept titles with up to 100 achievements and 1–1,000 minutes of recorded median playtime. Point to the fitted line and the variation around it. The model had the largest relative reduction, **3.78%**, and an RMSE of about **183 minutes**.
+
+**Open Compare & discuss.** “All five models improved on their own baseline, but the gains were small. MSE is the average squared prediction error, so a lower value is better. We compare each model with its own baseline because the outcomes and samples differ.”
+
+## Class feedback
+
+Ask “What other feature would you try, and which model do you think it would help?” Pause for answers. The speaker who covered the model can restate the suggestion and explain how the group could test it. For example, to try genre in Model 5, compare achievements alone with achievements plus genre on the same held-out titles.
+
+If asked whether this would work on games released today, explain that we tested on random titles held out from a historical snapshot. A later-release holdout would test how well the model predicts newer games.
+
+## Results and backup
+
+| Model                       | Test titles |  Test MSE | Baseline MSE | MSE reduction |
+|-----------------------------|------------:|----------:|-------------:|--------------:|
+| 1\. Ownership → price       |       4,947 |     47.01 |        47.09 |         0.18% |
+| 2\. Playtime → reviews      |       1,014 |    282.22 |       285.16 |         1.03% |
+| 3\. Platforms → reviews     |       2,363 |    284.08 |       293.30 |         3.14% |
+| 4\. Release year → reviews  |       2,039 |    299.66 |       301.89 |         0.74% |
+| 5\. Achievements → playtime |       1,086 | 33,597.97 |    34,916.59 |         3.78% |
+
+Before presenting, open the app, check all five plots, and rehearse the handoffs. If the live refit is slow, use the results loaded at startup. If Shiny fails, use the plots in `outputs/figures/`, the model scripts in `R/models/`, and the table above. Afterward, jot down a classmate’s suggestion and how you would test it for the individual reflection.

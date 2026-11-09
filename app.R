@@ -1,15 +1,24 @@
 library(shiny)
 
+# Load the data helper and five model functions from the project folder.
+# The numbered filenames sort in the same order as the model selector.
 source("R/data.R")
 model_files <- sort(list.files("R/models", pattern = "[.]R$", full.names = TRUE))
 for (path in model_files) source(path, local = TRUE)
 
+# Read the actual source so the presentation follows the code being run.
+# Show filtering through baseline evaluation, leaving the longer comments
+# and plotting code in the source files.
 model_snippets <- lapply(model_files, function(path) {
   lines <- readLines(path, warn = FALSE)
   end <- grep("^  m[1-5]_base_mse", lines)[1]
-  paste(sub("^  ", "", lines[2:end]), collapse = "\n")
+  snippet <- lines[2:end]
+  snippet <- snippet[!grepl("^[[:space:]]*#", snippet)]
+  paste(sub("^  ", "", snippet), collapse = "\n")
 })
 
+# Keep these functions and the model labels, questions, notes, and units
+# below in the same order so a single selection indexes the correct model.
 fit_models <- list(fit_price_from_owners, fit_ratings_from_playtime,
                    fit_ratings_from_platform, fit_ratings_from_year,
                    fit_playtime_from_achievements)
@@ -36,12 +45,18 @@ plot_notes <- c(
   "Dots show all eligible titles, and the line was fitted on training titles. The sample covers recorded median playtimes of 1–1,000 minutes and at most 100 achievements."
 )
 units <- c("GBP", "percentage points", "percentage points", "percentage points", "minutes")
+# Format display values without changing the values used in calculations.
+# Relative MSE reduction is positive when the fit improves on its baseline.
 pretty_num <- function(x) formatC(x, format = "f", digits = 2, big.mark = ",")
 percent_lower <- function(x) 100 * (1 - x$mse / x$baseline_mse)
 
+# Load the shared data and compute the initial fits once at app startup.
+# Each browser session starts with these results and can refit on demand.
 steam <- load_steam()
 initial_results <- lapply(fit_models, function(fit) fit(steam))
 
+# Define the three presentation tabs. The CSS controls the appearance,
+# and the output IDs connect these placeholders to the server below.
 ui <- navbarPage(
   title = "Steam · CS 438", id = "page", windowTitle = "Steam model demo",
   header = tags$style(HTML("
@@ -112,9 +127,13 @@ ui <- navbarPage(
 )
 
 server <- function(input, output, session) {
+  # Store fits and the status message separately for each browser session.
+  # Reactive outputs refresh automatically when these values change.
   results <- reactiveVal(initial_results)
   run_message <- reactiveVal(" Ready with results computed at startup.")
 
+  # Run the same five functions on a button click. Time the full fit and
+  # replace the displayed results after all five have finished.
   observeEvent(input$refit, {
     elapsed <- system.time({
       refreshed <- lapply(fit_models, function(fit) fit(steam))
@@ -124,12 +143,16 @@ server <- function(input, output, session) {
   })
   output$run_status <- renderText(run_message())
 
+  # The radio buttons send a string index. Wait for a selection, convert it
+  # to an integer, and reuse that index for results and presentation text.
   selected <- reactive(as.integer(req(input$model)))
   model <- reactive(results()[[selected()]])
   output$model_header <- renderUI({
     i <- selected()
     tagList(h2(questions[i]), p(methods[i]))
   })
+  # Use the selected model’s outcome unit for MSE and RMSE. The square root
+  # of MSE puts the displayed error back in the outcome’s original unit.
   output$model_metrics <- renderUI({
     x <- model()
     unit <- units[selected()]
@@ -140,9 +163,13 @@ server <- function(input, output, session) {
         metric(paste0(pretty_num(sqrt(x$mse)), " ", unit), "Test RMSE"),
         metric(format(x$test, big.mark = ","), paste("Test titles ·", format(x$train, big.mark = ","), "training")))
   })
+  # Call the plot function returned by the selected model. That function
+  # retains the fitted model and the data it needs for the visual.
   output$model_plot <- renderPlot(model()$draw(), res = 110, alt = reactive(plot_notes[selected()]))
   output$plot_note <- renderText(plot_notes[selected()])
   output$model_code <- renderText(model_snippets[[selected()]])
+  # Build one row per model using its own held-out sample and baseline.
+  # The relative reduction describes improvement within each model’s sample.
   output$comparison <- renderTable({
     fits <- results()
     data.frame(
@@ -155,6 +182,8 @@ server <- function(input, output, session) {
       check.names = FALSE
     )
   }, striped = TRUE, digits = 2, width = "100%")
+  # Find the biggest improvement over a baseline, with a separate message
+  # for the case where every reduction is zero or negative.
   output$comparison_note <- renderText({
     changes <- vapply(results(), percent_lower, numeric(1))
     best <- which.max(changes)
@@ -167,4 +196,5 @@ server <- function(input, output, session) {
   })
 }
 
+# Hand the page layout and server logic to Shiny as the app entry point.
 shinyApp(ui, server)

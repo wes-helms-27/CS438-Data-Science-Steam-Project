@@ -1,34 +1,57 @@
-# Steam model demo · CS 438
+# Steam Store Games · CS 438
 
 De’Ante Agleham, Wes Helms, and Dylan Sprigg
 
-## Run the dashboard
+This project looks at what Steam’s catalog data can tell us about game prices, player reviews, and playtime. We took five questions from our exploratory analysis and built a simple prediction model for each. The Shiny dashboard brings together the R code, plots, and test results.
 
-1.  Extract the ZIP and open the `steam-model-demo` folder as your working directory in RStudio.
-2.  Install Shiny once with `install.packages("shiny")`.
-3.  Run `shiny::runApp()` in the R console, or open `app.R` and click **Run App**.
+## Getting started
 
-The dataset is bundled at `data/steam.csv`. The dashboard fits the models when it starts. Click **Run all five models** in the Overview to demonstrate a fresh fit. Use **Models** for the plots, held-out metrics, and expandable R snippets, then **Compare & discuss** for the results and audience questions.
+1.  Extract the project and open the folder containing `app.R` in RStudio. Set that folder as your working directory.
+2.  Install Shiny once by running `install.packages("shiny")` in the R console.
+3.  Open `app.R` and click **Run App**, or run `shiny::runApp()` from the project folder.
 
-To run the original analysis from the same project directory, use `source("archive/steam_five_visualization_models.R")` in RStudio. It prints the original summaries and creates the five plots in the Plots pane.
+The project uses R, Shiny, and the included `data/steam.csv`. The dashboard runs locally. To run the original analysis in the R console, use:
 
-## Suggested repository layout
+``` r
+source("archive/steam_five_visualization_models.R")
+```
 
-| Path | What belongs there |
+This prints the model summaries and errors and draws the five plots in RStudio.
+
+## Using the dashboard
+
+- **Overview** introduces the dataset and evaluation method. The five models are fitted at startup. Click **Run all five models** to fit them again and see how long the run takes.
+- **Models** lets you switch between the five analyses. Each view shows a plot, the test errors, and an expandable section with the R code used to build and evaluate the model.
+- **Compare & discuss** shows how much each model improved on its own baseline.
+
+## Data and models
+
+The dataset contains 27,075 titles from a May 2019 snapshot of the Steam catalog. It combines Steam Store and SteamSpy data and includes price in British pounds, estimated ownership ranges, platforms, release dates, achievement counts, review counts, and recorded median playtime in minutes. We calculate each title’s positive-review percentage from its positive and total review counts.
+
+Data source: [Steam Store Games by Nik Davis](https://www.kaggle.com/datasets/nikdavis/steam-store-games).
+
+| Model | What it predicts | Titles included |
+|----|----|----|
+| 1\. Ownership | Price from estimated ownership range | Titles in the four lowest ownership brackets |
+| 2\. Playtime | Positive-review percentage from median playtime | At least 50 reviews and 1–1,000 minutes of recorded median playtime |
+| 3\. Platforms | Positive-review percentage from platform support | Windows-only or multi-platform titles with at least 50 reviews |
+| 4\. Release year | Positive-review percentage from release year | Titles released in 2014 or later with at least 50 reviews |
+| 5\. Achievements | Median playtime from achievement count | Up to 100 achievements and 1–1,000 minutes of recorded median playtime |
+
+Each model uses one predictor in a linear regression. A numeric predictor gives a fitted line. A categorical predictor gives a fitted average for each group. After filtering, we use a fixed random seed to put roughly 80% of eligible titles into training and 20% into testing. The baseline predicts the training-set average for every test title.
+
+Mean squared error (MSE) averages squared prediction errors, giving larger misses more weight. Root mean squared error (RMSE) expresses the error in the original units. Each model beat its own baseline by a small margin on its test split. The achievements model had the largest MSE reduction at 3.78%, with a test RMSE of about 183 minutes. These results describe the filtered samples from the 2019 snapshot.
+
+## Project files
+
+| Path | Contents |
 |----|----|
-| `app.R` | Shiny dashboard entry point |
-| `R/data.R` | Shared loading and derived columns |
-| `R/models/` | One R script per model, numbered in demo order |
-| `data/steam.csv` | Single canonical copy used by the models and dashboard |
-| `analysis/eda.R` | Your existing exploratory script |
-| `docs/` | Assignment PDFs, proposal, and exploration report |
-| `demo/` | Speaker notes and rehearsal materials |
-| `outputs/figures/` | Generated plots for reports or as a presentation fallback |
-| `archive/` | Original combined model script and retired starter/template files |
-| `DataScience.Rproj` | Existing RStudio project file at the root |
+| `app.R` | Shiny dashboard |
+| `R/data.R` | Loads the CSV and calculates shared fields |
+| `R/models/` | Five scripts for fitting, evaluating, and plotting the models |
+| `data/steam.csv` | Dataset used by all five models |
+| `demo/DEMO_GUIDE.md` | Speaker notes and test results |
+| `outputs/figures/` | Exported model plots |
+| `archive/steam_five_visualization_models.R` | Original combined analysis script |
 
-The package contains the dashboard, model scripts, bundled dataset, demo guide, fallback figures, and original model script. The other paths above show where existing repository material can go. Use one active dashboard entry point and remove the extra copy of `steam.csv` after checking that scripts point to the root `data/` folder. Move the five existing PNGs into `outputs/figures/`. Keep the other source CSVs together under `data/` if another part of the project uses them.
-
-## Files for the code submission
-
-Include `app.R`, `R/data.R`, and all five files under `R/models/`. Include `data/steam.csv` with the runnable project if the submission system allows it. The rubric lists a separate individual reflection. Each person should complete theirs using their own contribution and the feedback heard during the demo.
+For the wider project repository, keep the exploratory script in `analysis/` and the proposal, exploration report, and assignment materials in `docs/`. Use the root `data/` directory for shared data files.
