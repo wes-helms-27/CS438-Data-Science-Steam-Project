@@ -32,7 +32,7 @@ fit_ratings_from_platform <- function(steam) {
     # Group held-out residuals by platform support and use zero as a reference.
     # Hiding outlier markers changes the display only. The MSE includes all errors.
     boxplot(m3_test$positive_percent - m3_pred ~ m3_test$platform_group,
-            main = "Model 3: rating errors by platform group",
+            main = "Rating Errors by Platform Group",
             xlab = "Platform support", ylab = "Actual minus predicted percentage points",
             col = c("lightblue", "orange"), outline = FALSE)
     abline(h = 0, col = "#D35425")

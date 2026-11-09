@@ -28,7 +28,7 @@ fit_ratings_from_year <- function(steam) {
     # Plot eligible titles by release year. Integer years create vertical columns.
     # The line comes from training titles and the metrics come from held-out titles.
     plot(m4_data$year, m4_data$positive_percent, pch = 20,
-         main = "Model 4: review percentage and release year",
+         main = "Review Percentage and Release Year",
          xlab = "Release year", ylab = "Positive reviews (%)")
     abline(m4, col = "#D35425", lwd = 2)
   }

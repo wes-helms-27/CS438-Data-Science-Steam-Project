@@ -30,7 +30,7 @@ fit_playtime_from_achievements <- function(steam) {
     # Plot eligible titles by achievement count and overlay the training fit.
     # The spread around the line shows how much playtime varies at similar counts.
     plot(m5_data$achievements, m5_data$median_playtime, pch = 20,
-         main = "Model 5: playtime and achievements",
+         main = "Playtime vs achievements",
          xlab = "Number of achievements", ylab = "Median playtime in minutes")
     abline(m5, col = "#D35425", lwd = 2)
   }

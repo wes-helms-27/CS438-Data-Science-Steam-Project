@@ -17,7 +17,13 @@
 - We built five single-predictor linear regressions. We trained each on about 80% of its eligible titles and tested it on the other 20%. Our baseline is the training-set average, used as the prediction for every test title.
 - Click **Run all five models**. Once the completion message appears, open **Models → Price**.
 
-**Model 1 · Can estimated ownership predict price?** Expand **Show model-building code**. Point to the four ownership brackets, then to `lm(price ~ owners)`. The model estimates one average price for each bracket. Point out that each vertical band shares a fitted price, and that dots above zero are games that cost more than predicted. The model’s test MSE was **47.01**, compared with **47.09** for the baseline. That’s a reduction of just **0.18%**.
+**Model 1 · Can estimated ownership predict price?** Open **1. Price** and expand **Show model-building code**. Point to the four ownership brackets and `lm(price ~ owners)`. Then collapse the code and walk through the plot.
+
+1.  **Point to a blue box.** “Each row is an estimated ownership bracket. The box shows the middle half of the actual prices for games we held out. The line inside is the median.”
+2.  **Point to an orange dot and the dashed line.** “Our model learns one average price per bracket from the training games. That’s the orange dot. Our baseline makes one guess for every game, shown by the dashed line.”
+3.  **Compare the dots with the line and the width of the boxes.** “The guesses change a little by bracket, but actual prices vary much more. Test MSE was **47.01** for the model and **47.09** for the baseline. That’s just **0.18%** lower. On this split, ownership bracket alone barely improved our predictions.”
+
+**If someone asks about the old chart:** The x-axis showed predicted price, so all games in the same ownership bracket shared an x-coordinate. Their actual prices varied, which made their errors stack vertically. The new chart labels the brackets directly. Prices beyond the whiskers are hidden for readability and still count in the error calculation.
 
 **Handoff.** “De’Ante will show how we used the same approach to predict positive reviews.”
 
@@ -39,7 +45,15 @@
 
 ## Class feedback
 
-Ask “What other feature would you try, and which model do you think it would help?” Pause for answers. The speaker who covered the model can restate the suggestion and explain how the group could test it. For example, to try genre in Model 5, compare achievements alone with achievements plus genre on the same held-out titles.
+Pick one or two questions and give classmates time to answer.
+
+- What extra feature would you add, and which model do you think it would help?
+- Would you model free-to-play and paid games separately? What would you compare?
+- How might the results change if we trained on older releases and tested on newer ones?
+- Would you judge price predictions by MSE or by mean absolute error in pounds? Which would you rather explain to a game developer?
+- Which plot made the result clearest? What would you change in one of the other plots?
+
+Restate a classmate’s suggestion and explain how you could test it. For example, compare a price model with and without genre on the same held-out titles to see whether adding genre improves predictions.
 
 If asked whether this would work on games released today, explain that we tested on random titles held out from a historical snapshot. A later-release holdout would test how well the model predicts newer games.
 

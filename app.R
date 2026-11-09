@@ -1,20 +1,21 @@
 library(shiny)
 
+# ---- Data and model setup --------------------------------------------------
+
+project_title <- "Data Exploration of Steam Store Games"
+
 # Load the data helper and five model functions from the project folder.
 # The numbered filenames sort in the same order as the model selector.
 source("R/data.R")
 model_files <- sort(list.files("R/models", pattern = "[.]R$", full.names = TRUE))
 for (path in model_files) source(path, local = TRUE)
 
-# Read the actual source so the presentation follows the code being run.
-# Show filtering through baseline evaluation, leaving the longer comments
-# and plotting code in the source files.
-model_snippets <- lapply(model_files, function(path) {
-  lines <- readLines(path, warn = FALSE)
-  end <- grep("^  m[1-5]_base_mse", lines)[1]
-  snippet <- lines[2:end]
-  snippet <- snippet[!grepl("^[[:space:]]*#", snippet)]
-  paste(sub("^  ", "", snippet), collapse = "\n")
+# Read each complete UTF-8 script for the code panel. Reading by byte count
+# keeps comments, indentation, blank lines, and the final newline intact.
+model_sources <- lapply(model_files, function(path) {
+  code <- readChar(path, nchars = file.size(path), useBytes = TRUE)
+  Encoding(code) <- "UTF-8"
+  code
 })
 
 # Keep these functions and the model labels, questions, notes, and units
@@ -38,7 +39,7 @@ methods <- c(
   "Achievement count is numeric. A straight line estimates the change in median playtime per additional achievement."
 )
 plot_notes <- c(
-  "Each vertical band is a test-set ownership bracket's fitted price. Points above zero were underpredicted.",
+  "Boxes show actual held-out prices by ownership bracket. The line inside each box is the median. Orange dots are bracket-level predictions, and the dashed line is the overall training-mean baseline. Prices beyond the whiskers are hidden here and still count toward test MSE.",
   "Dots show all eligible titles, and the line was fitted on training titles. The metrics use held-out titles.",
   "Boxes summarize held-out residuals. Zero marks a perfect prediction. Outlier markers are hidden in the plot and included in the MSE.",
   "Each column is a release year. The line was fitted on training titles. The 2019 snapshot captures only part of that release year.",
@@ -55,10 +56,12 @@ percent_lower <- function(x) 100 * (1 - x$mse / x$baseline_mse)
 steam <- load_steam()
 initial_results <- lapply(fit_models, function(fit) fit(steam))
 
-# Define the three presentation tabs. The CSS controls the appearance,
-# and the output IDs connect these placeholders to the server below.
+# ---- Dashboard layout -----------------------------------------------------
+# navbarPage creates the top navigation. Each tabPanel defines one page.
+# Static text is built here, and output placeholders are filled by server().
 ui <- navbarPage(
-  title = "Steam · CS 438", id = "page", windowTitle = "Steam model demo",
+  title = project_title, id = "page", windowTitle = project_title,
+  # Shared styles for the page layout, navigation, and output cards.
   header = tags$style(HTML("
     body {background:#f2f6fa;color:#14283f;font-size:16px}
     .navbar-default {background:#10263d;border:0;border-radius:0}
@@ -66,6 +69,13 @@ ui <- navbarPage(
     .navbar-default .navbar-nav>li>a:hover,.navbar-default .navbar-brand:hover {color:#fff;background:#264764}
     .navbar-default .navbar-nav>.active>a,.navbar-default .navbar-nav>.active>a:hover {background:#28637e;color:#fff}
     .tab-content {max-width:1150px;margin:auto;padding:8px 12px 24px}
+    /* Model tabs form a secondary header inside the Models page. */
+    .model-navigation .nav-tabs {display:flex;flex-wrap:wrap;border-bottom:1px solid #a7bfce}
+    .model-navigation .nav-tabs>li {float:none}
+    .model-navigation .nav-tabs>li>a {color:#24536b;font-weight:650}
+    .model-navigation .nav-tabs>li.active>a {color:#14283f;background:#e8f2f8;border-bottom-color:#e8f2f8}
+    .model-navigation .tab-content {display:none}
+    .model-source pre {white-space:pre;overflow:auto;max-height:32rem}
     .card {background:#fff;border:1px solid #d7e1eb;border-radius:12px;padding:20px 24px;margin:14px 0}
     .eyebrow {color:#24617b;font-weight:bold;letter-spacing:.13em;font-size:.8em}
     h1,h2,h3 {font-weight:650}
@@ -78,10 +88,12 @@ ui <- navbarPage(
     .btn-primary {background:#24617b;border-color:#24617b}
     .shiny-plot-output img {max-width:100%}
   ")),
+  # Overview page: project introduction, live refit control, and data summary.
   tabPanel("Overview", value = "overview",
     div(class = "card",
       div(class = "eyebrow", "PROJECT MODEL DEMO"),
-      h1("What predicts price, reviews, and playtime on Steam?"),
+      h1(project_title),
+      p("What predicts price, reviews, and playtime on Steam?"),
       p("De’Ante Agleham · Wes Helms · Dylan Sprigg"),
       p("We turned five exploratory plots into single-predictor linear regressions, then tested whether each predictor improves on guessing the training-set average."),
       actionButton("refit", "Run all five models", class = "btn-primary"),
@@ -97,19 +109,31 @@ ui <- navbarPage(
       tags$a("Steam Store Games dataset · Nik Davis", href = "https://www.kaggle.com/datasets/nikdavis/steam-store-games", target = "_blank")
     )
   ),
+  # Models page: the tab header selects which fit to display in the shared
+  # question, metrics, plot, and source panels below it.
   tabPanel("Models", value = "models",
     div(class = "card",
-      radioButtons("model", "Choose a model", choices = setNames(seq_along(short_names), short_names),
-                   selected = 1, inline = TRUE),
+      # Each tab sends its model number to input$model. The tabs themselves
+      # are empty because the selected model uses the shared outputs below.
+      div(class = "model-navigation",
+        do.call(tabsetPanel, c(
+          list(id = "model", selected = "1"),
+          lapply(seq_along(short_names), function(i) {
+            tabPanel(paste(i, short_names[i], sep = ". "), value = as.character(i))
+          })
+        ))
+      ),
       uiOutput("model_header"),
       uiOutput("model_metrics"),
       plotOutput("model_plot", height = "430px"),
       textOutput("plot_note"),
-      tags$details(tags$summary("Show model-building code"),
-                   verbatimTextOutput("model_code"),
-                   p("Each script sets seed 438, samples 80% of eligible rows, and uses the remaining rows for testing."))
+      # A collapsible panel keeps the full source available below the plot.
+      tags$details(class = "model-source",
+                   tags$summary("Show model-building code"),
+                   uiOutput("model_code"))
     )
   ),
+  # Comparison page: test errors for all five fits and audience prompts.
   tabPanel("Compare & discuss", value = "compare",
     div(class = "card",
       h2("How much did each predictor help?"),
@@ -120,12 +144,20 @@ ui <- navbarPage(
     ),
     div(class = "card",
       h3("Class discussion"),
-      p("Which extra feature would you test next, and which model would it help?"),
-      p("What might change if we trained on older releases and tested on newer ones?")
+      tags$ul(
+        tags$li("Which extra feature would you test next, and which model would it help?"),
+        tags$li("Would you model free-to-play and paid games together or separately? Why?"),
+        tags$li("What might change if we trained on older releases and tested on newer ones?"),
+        tags$li("Would you judge price predictions by mean squared error or by mean absolute error in pounds? Which would you rather explain to a game developer?"),
+        tags$li("Which plot made the result easiest to understand? What would you change in one of the other plots?")
+      )
     )
   )
 )
 
+# ---- Server logic ---------------------------------------------------------
+# input contains browser controls. output defines what Shiny displays in
+# the matching UI placeholders. This function runs once per browser session.
 server <- function(input, output, session) {
   # Store fits and the status message separately for each browser session.
   # Reactive outputs refresh automatically when these values change.
@@ -137,16 +169,28 @@ server <- function(input, output, session) {
   observeEvent(input$refit, {
     elapsed <- system.time({
       refreshed <- lapply(fit_models, function(fit) fit(steam))
+      results(refreshed)
+      
+      # Save each plot using the same draw() function the dashboard uses.
+      figures_dir <- file.path("outputs", "figures")
+      dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
+      
+      for (i in seq_along(refreshed)) {
+        path <- file.path(figures_dir, sprintf("model_%02d.png", i))
+        png(path, width = 1150, height = 620, res = 125)
+        tryCatch(refreshed[[i]]$draw(), finally = dev.off())
+      }
     })[["elapsed"]]
-    results(refreshed)
-    run_message(sprintf(" All five fits completed in %.2f seconds.", elapsed))
+    
+    run_message(sprintf(" All five models ran and saved PNGs in %.2f seconds.", elapsed))
   })
   output$run_status <- renderText(run_message())
 
-  # The radio buttons send a string index. Wait for a selection, convert it
+  # The model tabs send a string index. Wait for a selection, convert it
   # to an integer, and reuse that index for results and presentation text.
   selected <- reactive(as.integer(req(input$model)))
   model <- reactive(results()[[selected()]])
+  # Show the question and method for the active tab.
   output$model_header <- renderUI({
     i <- selected()
     tagList(h2(questions[i]), p(methods[i]))
@@ -167,7 +211,11 @@ server <- function(input, output, session) {
   # retains the fitted model and the data it needs for the visual.
   output$model_plot <- renderPlot(model()$draw(), res = 110, alt = reactive(plot_notes[selected()]))
   output$plot_note <- renderText(plot_notes[selected()])
-  output$model_code <- renderText(model_snippets[[selected()]])
+  # Pass the script as text inside a preformatted code block. Shiny escapes
+  # HTML characters in the source while preserving spaces and line breaks.
+  output$model_code <- renderUI({
+    tags$pre(tags$code(model_sources[[selected()]]))
+  })
   # Build one row per model using its own held-out sample and baseline.
   # The relative reduction describes improvement within each model’s sample.
   output$comparison <- renderTable({

@@ -30,7 +30,7 @@ fit_ratings_from_playtime <- function(steam) {
     # Plot all eligible titles to show their spread, then overlay the line
     # fitted on training titles. Test metrics still use only held-out rows.
     plot(m2_data$median_playtime, m2_data$positive_percent, pch = 20,
-         main = "Model 2: review percentage and playtime",
+         main = "Review Percentage and Playtime",
          xlab = "Median playtime in minutes", ylab = "Positive reviews (%)")
     abline(m2, col = "#D35425", lwd = 2)
   }
