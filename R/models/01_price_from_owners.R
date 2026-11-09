@@ -10,10 +10,10 @@ fit_price_from_owners <- function(steam) {
                   steam$owners == "50000-100000" |
                   steam$owners == "100000-200000", ]
   # Reset the random seed so repeated runs select the same training rows.
-  # Sample roughly 80% without replacement. Negative indices select the
+  # Sample roughly 50% without replacement. Negative indices select the
   # complement, which stays held out until evaluation.
   set.seed(438)
-  m1_train = sample(1:nrow(m1_data), round(0.8 * nrow(m1_data)))
+  m1_train = sample(1:nrow(m1_data), round(0.5 * nrow(m1_data)))
   m1_test = m1_data[-m1_train, ]
   # Fit the linear model using only training rows. In the formula,
   # the outcome is left of ~ and the predictor is right of ~.

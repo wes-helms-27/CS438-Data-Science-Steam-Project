@@ -5,10 +5,10 @@ fit_ratings_from_year <- function(steam) {
   # The 2019 snapshot includes only part of the final release year.
   m4_data = steam[steam$total_reviews >= 50 & steam$year >= 2014, ]
   # Reset the random seed so repeated runs select the same training rows.
-  # Sample roughly 80% without replacement. Negative indices select the
+  # Sample roughly 50% without replacement. Negative indices select the
   # complement, which stays held out until evaluation.
-  set.seed(438)
-  m4_train = sample(1:nrow(m4_data), round(0.8 * nrow(m4_data)))
+  set.seed(4)
+  m4_train = sample(1:nrow(m4_data), floor(nrow(m4_data) / 2))
   m4_test = m4_data[-m4_train, ]
   # Fit the linear model using only training rows. In the formula,
   # the outcome is left of ~ and the predictor is right of ~.
@@ -28,7 +28,7 @@ fit_ratings_from_year <- function(steam) {
     # Plot eligible titles by release year. Integer years create vertical columns.
     # The line comes from training titles and the metrics come from held-out titles.
     plot(m4_data$year, m4_data$positive_percent, pch = 20,
-         main = "Review Percentage and Release Year",
+         main = "Model 4: review percentage and release year",
          xlab = "Release year", ylab = "Positive reviews (%)")
     abline(m4, col = "#D35425", lwd = 2)
   }

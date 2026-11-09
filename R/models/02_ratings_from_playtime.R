@@ -7,10 +7,10 @@ fit_ratings_from_playtime <- function(steam) {
                   steam$median_playtime > 0 &
                   steam$median_playtime <= 1000, ]
   # Reset the random seed so repeated runs select the same training rows.
-  # Sample roughly 80% without replacement. Negative indices select the
+  # Sample roughly 50% without replacement. Negative indices select the
   # complement, which stays held out until evaluation.
-  set.seed(438)
-  m2_train = sample(1:nrow(m2_data), round(0.8 * nrow(m2_data)))
+  set.seed(1)
+  m2_train = sample(1:nrow(m2_data), round(0.5 * nrow(m2_data)))
   m2_test = m2_data[-m2_train, ]
   # Fit the linear model using only training rows. In the formula,
   # the outcome is left of ~ and the predictor is right of ~.
@@ -30,7 +30,7 @@ fit_ratings_from_playtime <- function(steam) {
     # Plot all eligible titles to show their spread, then overlay the line
     # fitted on training titles. Test metrics still use only held-out rows.
     plot(m2_data$median_playtime, m2_data$positive_percent, pch = 20,
-         main = "Review Percentage and Playtime",
+         main = "Model 2: review percentage and playtime",
          xlab = "Median playtime in minutes", ylab = "Positive reviews (%)")
     abline(m2, col = "#D35425", lwd = 2)
   }

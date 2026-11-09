@@ -21,7 +21,7 @@ This prints the model summaries and errors and draws the five plots in RStudio.
 ## Using the dashboard
 
 - **Overview** introduces the dataset and evaluation method. The five models are fitted at startup. Click **Run all five models** to fit them again and see how long the run takes.
-- **Models** lets you switch between the five analyses. Each view shows a plot, the test errors, and an expandable section with the R code used to build and evaluate the model.
+- **Models** lets you switch between the five analyses. Each view shows a plot, the test errors, the fitted coefficients, and an expandable section with the R code used to build and evaluate the model.
 - **Compare & discuss** shows how much each model improved on its own baseline.
 
 ## Data and models
@@ -38,9 +38,9 @@ Data source: [Steam Store Games by Nik Davis](https://www.kaggle.com/datasets/ni
 | 4\. Release year | Positive-review percentage from release year | Titles released in 2014 or later with at least 50 reviews |
 | 5\. Achievements | Median playtime from achievement count | Up to 100 achievements and 1–1,000 minutes of recorded median playtime |
 
-Each model uses one predictor in a linear regression. A numeric predictor gives a fitted line. A categorical predictor gives a fitted average for each group. After filtering, we use a fixed random seed to put roughly 80% of eligible titles into training and 20% into testing. The baseline predicts the training-set average for every test title.
+Each model uses one predictor in a linear regression. A numeric predictor gives a fitted line. A categorical predictor gives a fitted average for each group. After filtering, Each model uses a roughly 50/50 train/test split. Each split uses a fixed random seed. The baseline predicts the training-set average for every test title.
 
-Mean squared error (MSE) averages squared prediction errors, giving larger misses more weight. Root mean squared error (RMSE) expresses the error in the original units. Each model beat its own baseline by a small margin on its test split. The achievements model had the largest MSE reduction at 3.78%, with a test RMSE of about 183 minutes. These results describe the filtered samples from the 2019 snapshot.
+Mean squared error (MSE) averages squared prediction errors, giving larger misses more weight. Root mean squared error (RMSE) expresses the error in the original units. Each model beat its own baseline by a small margin on its test split. The platform support model had the largest MSE reduction at 3.28%. The achievements model reduced MSE by 3.03%, with a test RMSE of about 196 minutes. These results describe the filtered samples from the 2019 snapshot.
 
 ## Project files
 

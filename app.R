@@ -105,7 +105,7 @@ ui <- navbarPage(
                 format(nrow(steam), big.mark = ","))),
       p("Fields used include price in GBP, estimated owner brackets, platforms, release dates, achievements, review counts, and recorded median playtime in minutes."),
       p("We calculate positive-review percentage from positive and total reviews, and extract release year from the date. Filters vary by model."),
-      p("Each model gets its own seeded 80/20 train/test split after filtering. We score the model and the training-mean baseline on the same held-out rows using mean squared error (MSE). Lower is better."),
+      p("After filtering, each model uses a seeded train/test split of about 50/50. We score the model and the training-mean baseline on the same held-out rows using mean squared error (MSE). Lower is better."),
       tags$a("Steam Store Games dataset · Nik Davis", href = "https://www.kaggle.com/datasets/nikdavis/steam-store-games", target = "_blank")
     )
   ),
@@ -127,6 +127,8 @@ ui <- navbarPage(
       uiOutput("model_metrics"),
       plotOutput("model_plot", height = "430px"),
       textOutput("plot_note"),
+      tags$details(tags$summary("Show fitted coefficients"),
+                   tableOutput("model_coefficients")),
       # A collapsible panel keeps the full source available below the plot.
       tags$details(class = "model-source",
                    tags$summary("Show model-building code"),
@@ -169,20 +171,9 @@ server <- function(input, output, session) {
   observeEvent(input$refit, {
     elapsed <- system.time({
       refreshed <- lapply(fit_models, function(fit) fit(steam))
-      results(refreshed)
-      
-      # Save each plot using the same draw() function the dashboard uses.
-      figures_dir <- file.path("outputs", "figures")
-      dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
-      
-      for (i in seq_along(refreshed)) {
-        path <- file.path(figures_dir, sprintf("model_%02d.png", i))
-        png(path, width = 1150, height = 620, res = 125)
-        tryCatch(refreshed[[i]]$draw(), finally = dev.off())
-      }
     })[["elapsed"]]
-    
-    run_message(sprintf(" All five models ran and saved PNGs in %.2f seconds.", elapsed))
+    results(refreshed)
+    run_message(sprintf(" All five fits completed in %.2f seconds.", elapsed))
   })
   output$run_status <- renderText(run_message())
 
@@ -207,6 +198,14 @@ server <- function(input, output, session) {
         metric(paste0(pretty_num(sqrt(x$mse)), " ", unit), "Test RMSE"),
         metric(format(x$test, big.mark = ","), paste("Test titles ·", format(x$train, big.mark = ","), "training")))
   })
+  # Read the estimates from the same fitted lm object used for the plot.
+  # The error cards and comparison table use the errors returned by the
+  # model functions, so the values update together after a refit.
+  output$model_coefficients <- renderTable({
+    estimates <- coef(model()$fit)
+    data.frame(Term = names(estimates), Estimate = unname(estimates))
+  }, digits = 6, striped = TRUE)
+
   # Call the plot function returned by the selected model. That function
   # retains the fitted model and the data it needs for the visual.
   output$model_plot <- renderPlot(model()$draw(), res = 110, alt = reactive(plot_notes[selected()]))

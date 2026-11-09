@@ -7,10 +7,10 @@ fit_playtime_from_achievements <- function(steam) {
                   steam$median_playtime <= 1000 &
                   steam$achievements <= 100, ]
   # Reset the random seed so repeated runs select the same training rows.
-  # Sample roughly 80% without replacement. Negative indices select the
+  # Sample roughly 50% without replacement. Negative indices select the
   # complement, which stays held out until evaluation.
-  set.seed(438)
-  m5_train = sample(1:nrow(m5_data), round(0.8 * nrow(m5_data)))
+  set.seed(2)
+  m5_train = sample(1:nrow(m5_data), floor(nrow(m5_data) / 2))
   m5_test = m5_data[-m5_train, ]
   # Fit the linear model using only training rows. In the formula,
   # the outcome is left of ~ and the predictor is right of ~.
@@ -30,7 +30,7 @@ fit_playtime_from_achievements <- function(steam) {
     # Plot eligible titles by achievement count and overlay the training fit.
     # The spread around the line shows how much playtime varies at similar counts.
     plot(m5_data$achievements, m5_data$median_playtime, pch = 20,
-         main = "Playtime vs achievements",
+         main = "Model 5: playtime and achievements",
          xlab = "Number of achievements", ylab = "Median playtime in minutes")
     abline(m5, col = "#D35425", lwd = 2)
   }

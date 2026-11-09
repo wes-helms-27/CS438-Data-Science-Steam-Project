@@ -9,10 +9,10 @@ fit_ratings_from_platform <- function(steam) {
   m3_data$platform_group = ifelse(m3_data$platforms == "windows",
                                    "Windows only", "Multiple platforms")
   # Reset the random seed so repeated runs select the same training rows.
-  # Sample roughly 80% without replacement. Negative indices select the
+  # Sample roughly 50% without replacement. Negative indices select the
   # complement, which stays held out until evaluation.
-  set.seed(438)
-  m3_train = sample(1:nrow(m3_data), round(0.8 * nrow(m3_data)))
+  set.seed(1)
+  m3_train = sample(1:nrow(m3_data), round(0.5 * nrow(m3_data)))
   m3_test = m3_data[-m3_train, ]
   # Fit the linear model using only training rows. In the formula,
   # the outcome is left of ~ and the predictor is right of ~.
@@ -32,7 +32,7 @@ fit_ratings_from_platform <- function(steam) {
     # Group held-out residuals by platform support and use zero as a reference.
     # Hiding outlier markers changes the display only. The MSE includes all errors.
     boxplot(m3_test$positive_percent - m3_pred ~ m3_test$platform_group,
-            main = "Rating Errors by Platform Group",
+            main = "Model 3: rating errors by platform group",
             xlab = "Platform support", ylab = "Actual minus predicted percentage points",
             col = c("lightblue", "orange"), outline = FALSE)
     abline(h = 0, col = "#D35425")
