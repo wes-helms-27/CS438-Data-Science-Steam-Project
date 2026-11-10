@@ -2,12 +2,12 @@
 
 **Timing:** About 6 minutes, followed by class feedback.
 
-| Time | Speaker | Dashboard |
-| --- | --- | --- |
-| 0:00–2:10 | Wes | Overview and Model 1 |
-| 2:10–3:35 | De’Ante | Models 2 and 3 |
-| 3:35–6:00 | Dylan | Models 4 and 5, then Compare & discuss |
-| After 6:00 | Everyone | Class feedback |
+| Time       | Speaker  | Dashboard                              |
+|------------|----------|----------------------------------------|
+| 0:00–2:10  | Wes      | Overview and Model 1                   |
+| 2:10–3:35  | De’Ante  | Models 2 and 3                         |
+| 3:35–6:00  | Dylan    | Models 4 and 5, then Compare & discuss |
+| After 6:00 | Everyone | Class feedback                         |
 
 ## Wes · Project overview and Model 1
 
@@ -19,9 +19,9 @@
 
 **Model 1 · Can estimated ownership predict price?** Open **1. Price** and expand **Show model-building code**. Point to the four ownership brackets and `lm(price ~ owners)`. Then collapse the code and walk through the plot.
 
-1. **Point to a blue box.** “Each row is an estimated ownership bracket. The box shows the middle half of the actual prices for games we held out. The line inside is the median.”
-2. **Point to an orange dot and the dashed line.** “Our model learns one average price per bracket from the training games. That’s the orange dot. Our baseline makes one guess for every game, shown by the dashed line.”
-3. **Compare the dots with the line and the width of the boxes.** “The guesses change a little by bracket, but actual prices vary much more. Test MSE was **43.66** for the model and **43.81** for the baseline. That’s just **0.33%** lower. On this split, ownership bracket alone barely improved our predictions.”
+1.  **Point to a blue box.** “Each row is an estimated ownership bracket. The box shows the middle half of the actual prices for games we held out. The line inside is the median.”
+2.  **Point to an orange dot and the dashed line.** “Our model learns one average price per bracket from the training games. That’s the orange dot. Our baseline makes one guess for every game, shown by the dashed line.”
+3.  **Compare the dots with the line and the width of the boxes.** “The guesses change a little by bracket, but actual prices vary much more. Test MSE was **43.66** for the model and **43.81** for the baseline. That’s just **0.33%** lower. On this split, ownership bracket alone barely improved our predictions.”
 
 **If someone asks about the old chart:** The x-axis showed predicted price, so all games in the same ownership bracket shared an x-coordinate. Their actual prices varied, which made their errors stack vertically. The new chart labels the brackets directly. Prices beyond the whiskers are hidden for readability and still count in the error calculation.
 
@@ -59,12 +59,12 @@ If asked whether this would work on games released today, explain that we tested
 
 ## Results and backup
 
-| Model | Test titles | Test MSE | Baseline MSE | MSE reduction |
-| --- | ---: | ---: | ---: | ---: |
-| 1. Ownership → price | 12,368 | 43.66 | 43.81 | 0.33% |
-| 2. Playtime → reviews | 2,535 | 289.44 | 291.83 | 0.82% |
-| 3. Platforms → reviews | 5,909 | 287.93 | 297.70 | 3.28% |
-| 4. Release year → reviews | 5,098 | 297.94 | 303.22 | 1.74% |
-| 5. Achievements → playtime | 2,714 | 38,247.73 | 39,441.66 | 3.03% |
+| Model                       | Test titles |  Test MSE | Baseline MSE | MSE reduction |
+|-----------------------------|------------:|----------:|-------------:|--------------:|
+| 1\. Ownership → price       |      12,368 |     43.66 |        43.81 |         0.33% |
+| 2\. Playtime → reviews      |       2,535 |    289.44 |       291.83 |         0.82% |
+| 3\. Platforms → reviews     |       5,909 |    287.93 |       297.70 |         3.28% |
+| 4\. Release year → reviews  |       5,098 |    297.94 |       303.22 |         1.74% |
+| 5\. Achievements → playtime |       2,714 | 38,247.73 |    39,441.66 |         3.03% |
 
 Before presenting, open the app, check all five plots, and rehearse the handoffs. If the live refit is slow, use the results loaded at startup. If Shiny fails, use the plots in `outputs/figures/`, the model scripts in `R/models/`, and the table above. Afterward, jot down a classmate’s suggestion and how you would test it for the individual reflection.
