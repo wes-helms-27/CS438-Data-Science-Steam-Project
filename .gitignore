@@ -3,6 +3,7 @@
 .RData
 .Ruserdata
 .posit/assistant
+.DS_Store
 archive
 docs
 Lab6
