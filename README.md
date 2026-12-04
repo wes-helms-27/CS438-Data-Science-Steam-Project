@@ -35,8 +35,8 @@ Data source: [Steam Store Games by Nik Davis](https://www.kaggle.com/datasets/ni
 | 1\. Ownership | Price from estimated ownership range | Titles in the four lowest ownership brackets |
 | 2\. Playtime | Positive-review percentage from median playtime | At least 50 reviews and 1–1,000 minutes of recorded median playtime |
 | 3\. Platforms | Positive-review percentage from platform support | Windows-only or multi-platform titles with at least 50 reviews |
-| 4\. Release year | Positive-review percentage from release year | Titles released in 2014 or later with at least 50 reviews |
-| 5\. Achievements | Median playtime from achievement count | Up to 100 achievements and 1–1,000 minutes of recorded median playtime |
+| 4\. Review tree | Whether reviews are at least 80% positive, using price, platforms, genres, and player modes | At least 50 reviews, including free games |
+| 5\. K-means | Groups with similar playtime and review percentage | At least 50 reviews, 1–1,000 playtime minutes, and the selected ownership threshold |
 
 Each model uses one predictor in a linear regression. A numeric predictor gives a fitted line. A categorical predictor gives a fitted average for each group. After filtering, Each model uses a roughly 50/50 train/test split. Each split uses a fixed random seed. The baseline predicts the training-set average for every test title.
 
