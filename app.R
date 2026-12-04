@@ -83,21 +83,6 @@ ui <- fluidPage(
       # Model navigation is independent of the Update Model button.
       selectInput("model_idx", "Choose a model:", choices = model_choices),
       
-      # Model 2 slider
-      # The JavaScript condition controls browser visibility, not whether
-      # server-side expressions are automatically recalculated.
-      conditionalPanel(
-        condition = "input.model_idx == '2'",
-        sliderInput(
-          "min_reviews",
-          "Minimum number of reviews:",
-          min = 50,
-          max = 500,
-          value = 50,
-          step = 25
-        ),
-        helpText("Applies to Playtime & positive reviews (1–1,000 min median playtime).")
-      ),
       # One shared button commits model parameters across the dashboard.
       # The button value is a click counter observed by the server.
       actionButton("update_model", "Update Model", class = "btn-primary"),
@@ -122,6 +107,21 @@ ui <- fluidPage(
         tabPanel(
           "Selected model",
           br(),
+          # Model 2 slider
+          # The JavaScript condition controls browser visibility, not whether
+          # server-side expressions are automatically recalculated.
+          conditionalPanel(
+            condition = "input.model_idx == '2'",
+            sliderInput(
+              "min_reviews",
+              "Minimum number of reviews:",
+              min = 50,
+              max = 500,
+              value = 50,
+              step = 25
+            ),
+            helpText("Applies to Playtime & positive reviews (1–1,000 min median playtime).")
+          ),
           # All three regressions reuse the same question, plot, metrics and
           # coefficient output IDs; current_fit selects the appropriate result.
           conditionalPanel(
