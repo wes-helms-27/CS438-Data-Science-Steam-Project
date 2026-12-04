@@ -1,9 +1,9 @@
-fit_ratings_from_playtime <- function(steam) {
+fit_ratings_from_playtime <- function(steam, min_reviews = 50) {
   # MODEL 2: Figure 2, review percentage and median playtime.
-  # Require at least 50 reviews before using a title's positive-review percentage.
+  # Use the review threshold from the slider.
   # Keep recorded median playtimes above zero and at most 1,000 minutes.
   # The fitted slope is in percentage points per additional minute.
-  m2_data = steam[steam$total_reviews >= 50 &
+  m2_data = steam[steam$total_reviews >= min_reviews &
                   steam$median_playtime > 0 &
                   steam$median_playtime <= 1000, ]
   # Reset the random seed so repeated runs select the same training rows.

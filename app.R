@@ -1,4 +1,6 @@
 library(shiny)
+library(rpart)
+library(rpart.plot)
 
 source("R/data.R")
 model_files <- sort(list.files("R/models", pattern = "[.]R$", full.names = TRUE))
@@ -7,28 +9,26 @@ for (path in model_files) source(path, local = TRUE)
 fit_models <- list(
   fit_price_from_owners,
   fit_ratings_from_playtime,
-  fit_ratings_from_platform,
-  fit_ratings_from_year,
-  fit_playtime_from_achievements
+  fit_ratings_from_platform
 )
 
 model_choices <- c(
   "Price by owners" = 1,
   "Playtime & positive reviews" = 2,
   "Platform support" = 3,
-  "Release year" = 4,
-  "Achievements & playtime" = 5
+  "Review decision tree" = 4,
+  "Playtime & reviews clustering" = 5
 )
 
 questions <- c(
   "Does a game's estimated ownership bracket help predict its price?",
   "Does median playtime help predict the percentage of positive reviews?",
   "Does support for multiple platforms help predict positive-review percentage?",
-  "Does release year help predict positive-review percentage?",
-  "Does achievement count help predict median playtime?"
+  "Which game attributes help predict at least 80% positive reviews?",
+  "Which games have similar playtime and positive-review percentages?"
 )
 
-units <- c("GBP", "percentage points", "percentage points", "percentage points", "minutes")
+units <- c("GBP", "percentage points", "percentage points")
 
 steam <- load_steam()
 initial_fits <- lapply(fit_models, function(fit) fit(steam))
@@ -52,7 +52,7 @@ ui <- fluidPage(
         ),
         helpText("Applies to Playtime & positive reviews (1–1,000 min median playtime).")
       ),
-      actionButton("refit", "Refit models"),
+      actionButton("refit", "Refit regressions"),
       textOutput("status"),
       hr(),
       helpText(sprintf(
@@ -60,7 +60,7 @@ ui <- fluidPage(
         format(nrow(steam), big.mark = ",")
       )),
       helpText(
-        "Each model compares linear regression against a training-mean baseline using held-out test MSE (lower is better)."
+        "Models 1–3 use regression and test MSE. Model 4 uses a decision tree and test accuracy. Model 5 uses k-means to group similar games."
       )
     ),
     mainPanel(
@@ -68,17 +68,30 @@ ui <- fluidPage(
         tabPanel(
           "Selected model",
           br(),
-          h4(textOutput("question")),
-          plotOutput("model_plot", height = "420px"),
-          verbatimTextOutput("metrics"),
-          h4("Coefficients"),
-          tableOutput("coefs")
+          conditionalPanel(
+            condition = "input.model_idx <= 3",
+            h4(textOutput("question")),
+            plotOutput("model_plot", height = "420px"),
+            verbatimTextOutput("metrics"),
+            h4("Coefficients"),
+            tableOutput("coefs")
+          ),
+          conditionalPanel(
+            condition = "input.model_idx == 4",
+            tree_ui()
+          ),
+          conditionalPanel(
+            condition = "input.model_idx == 5",
+            kmeans_ui()
+          )
         ),
         tabPanel(
-          "All models",
+          "Regression comparison",
           br(),
           h4("Test MSE comparison"),
-          tableOutput("comparison")
+          tableOutput("comparison"),
+          helpText("The Model 2 row updates with the review slider. Different thresholds select different test games, so MSE changes do not by themselves show a better model."),
+          helpText("See Model 4 for classification accuracy and its prediction table. Model 5 describes clusters and has no prediction accuracy.")
         )
       )
     )
@@ -86,51 +99,33 @@ ui <- fluidPage(
 )
 
 server <- function(input, output, session) {
-  # Safely read input$min_reviews even while hidden or before initialization.
+  tree_server(input, output, session, steam)
+  kmeans_server(input, output, session, steam)
+
+  # Use 50 until the slider is ready.
   get_min_reviews <- function() {
     val <- input$min_reviews
     if (is.null(val) || is.na(val)) 50 else as.numeric(val)
   }
   
-  # Fit Model 2 using min_reviews if supported; otherwise filter total_reviews
-  # directly before calling fit_ratings_from_playtime().
-  fit_playtime_model <- function(data, min_rev) {
-    message(sprintf("[Model 2] Fitting with min_reviews = %s", min_rev))
-    if ("min_reviews" %in% names(formals(fit_ratings_from_playtime))) {
-      fit_ratings_from_playtime(data, min_reviews = min_rev)
-    } else {
-      tot <- if ("total_reviews" %in% names(data)) {
-        data$total_reviews
-      } else if (all(c("positive_ratings", "negative_ratings") %in% names(data))) {
-        data$positive_ratings + data$negative_ratings
-      } else {
-        rep(Inf, nrow(data))
-      }
-      filtered <- data[!is.na(tot) & tot >= min_rev, , drop = FALSE]
-      fit_ratings_from_playtime(filtered)
-    }
-  }
-  
-  run_single_model <- function(i, min_rev = get_min_reviews()) {
-    if (i == 2L) {
-      fit_playtime_model(steam, min_rev)
-    } else {
-      fit_models[[i]](steam)
-    }
-  }
-  
   fits <- reactiveVal(initial_fits)
   status_text <- reactiveVal("Using initial fits.")
+
+  # Keep the graph, metrics, and comparison row together.
+  observeEvent(input$min_reviews, {
+    refreshed <- fits()
+    refreshed[[2]] <- fit_ratings_from_playtime(steam, get_min_reviews())
+    fits(refreshed)
+  })
   
   observeEvent(input$refit, {
     min_rev <- get_min_reviews()
     elapsed <- system.time({
-      refreshed <- lapply(seq_along(fit_models), function(i) {
-        run_single_model(i, min_rev = min_rev)
-      })
+      refreshed <- lapply(fit_models, function(fit) fit(steam))
+      refreshed[[2]] <- fit_ratings_from_playtime(steam, min_rev)
       fits(refreshed)
     })[["elapsed"]]
-    status_text(sprintf("Refitted all models in %.2fs.", elapsed))
+    status_text(sprintf("Refitted regressions in %.2fs.", elapsed))
   })
   
   output$status <- renderText(status_text())
@@ -138,12 +133,8 @@ server <- function(input, output, session) {
   current_idx <- reactive(as.integer(req(input$model_idx)))
   
   current_fit <- reactive({
-    i <- current_idx()
-    if (i == 2L) {
-      run_single_model(2L, min_rev = get_min_reviews())
-    } else {
-      fits()[[i]]
-    }
+    req(current_idx() <= 3)
+    fits()[[current_idx()]]
   })
   
   output$question <- renderText(questions[current_idx()])
@@ -162,7 +153,7 @@ server <- function(input, output, session) {
       ""
     }
     sprintf(
-      "Test MSE: %.2f (%s^2) | Baseline MSE: %.2f | RMSE: %.2f %s | MSE change: %.1f%% | Train/Test: %s / %s",
+      "Test MSE: %.2f (%s^2) | Baseline MSE: %.2f | RMSE: %.2f %s | MSE change: %.1f%% | Train/Test: %s / %s%s",
       x$mse, u, x$baseline_mse, sqrt(x$mse), u, pct_change,
       format(x$train, big.mark = ","), format(x$test, big.mark = ","), extra
     )
@@ -176,7 +167,7 @@ server <- function(input, output, session) {
   output$comparison <- renderTable({
     all_fits <- fits()
     data.frame(
-      Model = names(model_choices),
+      Model = names(model_choices)[1:3],
       Unit = units,
       `Test rows` = vapply(all_fits, function(x) x$test, integer(1)),
       `Test MSE` = vapply(all_fits, function(x) x$mse, numeric(1)),
