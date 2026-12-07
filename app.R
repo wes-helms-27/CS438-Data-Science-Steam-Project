@@ -170,7 +170,6 @@ ui <- fluidPage(
           p("We use a May 2019 dataset combining Steam Store and SteamSpy information. Estimated ownership describes audience reach, recorded playtime provides an engagement measure, and positive-review percentage describes player satisfaction."),
           h4("Our purpose"),
           p("We are a video game publisher investigating which attributes are worth considering when planning our next game. We use regressions, decision trees, and clustering to examine relationships and identify groups of comparable games for further research."),
-          p("These historical patterns do not prove that a feature causes success."),
           h4("Attributions"),
           tags$ul(
             tags$li(strong("Dylan Sprigg: "),
