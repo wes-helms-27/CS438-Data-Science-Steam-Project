@@ -171,6 +171,15 @@ ui <- fluidPage(
           h4("Our purpose"),
           p("We are a video game publisher investigating which attributes are worth considering when planning our next game. We use regressions, decision trees, and clustering to examine relationships and identify groups of comparable games for further research."),
           p("These historical patterns do not prove that a feature causes success."),
+          h4("Attributions"),
+          tags$ul(
+            tags$li(strong("Dylan Sprigg: "),
+                    "Created the playtime and reviews clustering model and the review decision tree. Integrated Shiny UI and server functions into app.R, including the rpart and rpart.plot libraries. Wrote the publisher roleplay script about identifying attributes for the company's game development teams."),
+            tags$li(strong("De’Ante Agleham: "),
+                    "Created two regression models, added a Shiny slider, and helped identify relationships between game attributes."),
+            tags$li(strong("Wes Helms: "),
+                    "Designed and built most of the main dashboard, created the genre decision tree and one regression model, and added the corresponding Shiny sliders.")
+          ),
           h4("Data source"),
           tags$a("Steam Store Games by Nik Davis on Kaggle",
                  href = "https://www.kaggle.com/datasets/nikdavis/steam-store-games",
