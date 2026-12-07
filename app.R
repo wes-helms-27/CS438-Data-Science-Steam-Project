@@ -157,6 +157,24 @@ ui <- fluidPage(
           tableOutput("comparison"),
           helpText("The Model 2 row updates when you click Update Model. Different thresholds select different test games, so MSE changes do not by themselves show a better model."),
           helpText("See Models 4 and 6 for classification accuracy and confusion matrices. Model 5 describes clusters and has no prediction accuracy.")
+        ),
+        tabPanel(
+          "About",
+          br(),
+          h3("About this project"),
+          h4("Our team"),
+          p("De’Ante Agleham, Wes Helms, and Dylan Sprigg"),
+          p("CS 438 Data Project"),
+          h4("Domain context"),
+          p("Steam is a digital platform where developers and publishers distribute games and players purchase, play, and review them. Its catalog provides information about game prices, genres, supported platforms, and player reception."),
+          p("We use a May 2019 dataset combining Steam Store and SteamSpy information. Estimated ownership describes audience reach, recorded playtime provides an engagement measure, and positive-review percentage describes player satisfaction."),
+          h4("Our purpose"),
+          p("We are a video game publisher investigating which attributes are worth considering when planning our next game. We use regressions, decision trees, and clustering to examine relationships and identify groups of comparable games for further research."),
+          p("These historical patterns do not prove that a feature causes success."),
+          h4("Data source"),
+          tags$a("Steam Store Games by Nik Davis on Kaggle",
+                 href = "https://www.kaggle.com/datasets/nikdavis/steam-store-games",
+                 target = "_blank", rel = "noopener noreferrer")
         )
       )
     )
